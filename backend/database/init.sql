@@ -1,0 +1,32 @@
+-- 使用数据库
+USE ekai;
+
+
+-- 用户表
+CREATE TABLE IF NOT EXISTS user (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(50) NOT NULL,
+  password VARCHAR(100) NOT NULL,
+  role VARCHAR(20) DEFAULT 'user',
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+INSERT INTO user (username,password,role)
+VALUES ('admin','123456','admin');
+
+-- 项目表（对应左侧项目目录）
+CREATE TABLE IF NOT EXISTS project (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 文档表
+CREATE TABLE IF NOT EXISTS document (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(200) NOT NULL,
+  content TEXT,
+  project_id INT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

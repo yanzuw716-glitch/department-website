@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>VCTC | EKAI - Cockpit & Center Console</title>
+    <!-- 引入 Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- 引入 Element Plus 样式 -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <!-- 引入 Element Plus 组件库 -->
+    <script src="https://unpkg.com/element-plus"></script>
+    <!-- 引入 Element Plus 图标 -->
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+
+    <style>
+        /* --- 全局设置 --- */
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background-color: #f3f2f1; overflow: hidden; }
+        #app { height: 100%; display: flex; flex-direction: column; }
+
+        /* --- 1. 顶部 Header --- */
+        .header {
+            height: 48px;
+            background-color: #0078d4;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 100;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .logo-icon { 
+            width: 32px; height: 32px; background: white; color: #0078d4; 
+            border-radius: 4px; display: flex; align-items: center; justify-content: center; 
+            font-weight: bold; font-size: 18px;
+        }
+        .site-title { font-size: 16px; font-weight: 600; }
+        .site-subtitle { font-size: 12px; opacity: 0.8; margin-left: 10px; border-left: 1px solid rgba(255,255,255,0.3); padding-left: 10px;}
+        .header-right { display: flex; align-items: center; gap: 15px; font-size: 14px; }
+        .search-bar input {
+            padding: 6px 12px; border-radius: 4px; border: none; outline: none;
+            width: 240px; background: rgba(255,255,255,0.8);
+        }
+
+        /* --- 2. 主体三栏布局 --- */
+        .main-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* === 左栏：导航 === */
+        .sidebar-left {
+            width: 260px;
+            background-color: #ffffff;
+            border-right: 1px solid #e1dfdd;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .menu-item { cursor: pointer; user-select: none; display: flex; align-items: center; font-size: 14px; color: #323130; transition: all 0.2s; }
+        .menu-item:hover { background-color: #f3f2f1; }
+        .level-1 { padding: 10px 16px; font-weight: 600; justify-content: space-between; }
+        .level-2 { padding: 8px 16px 8px 36px; font-weight: 500; border-left: 3px solid transparent; }
+        .level-2.active { background-color: #eff6fc; color: #0078d4; border-left-color: #0078d4; }
+        .level-3 { padding: 6px 16px 6px 56px; font-size: 13px; color: #605e5c; border-left: 3px solid transparent; }
+        .level-3.active { color: #0078d4; font-weight: 600; border-left-color: #0078d4; background-color: #eff6fc; }
+        .icon-rotate { transition: transform 0.2s; }
+        .icon-rotate.open { transform: rotate(90deg); }
+
+        /* === 中栏：内容 (滚动条在这里) === */
+        .content-middle {
+            flex: 1;
+            background-color: white;
+            overflow-y: auto; /* 只有这里滚动 */
+            position: relative;
+            border-right: 1px solid #e1dfdd;
+        }
+        .article-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 40px 100px 40px;
+        }
+        .article-title { font-size: 24px; color: #323130; margin-bottom: 20px; font-weight: 600; border-bottom: 1px solid #edebe9; padding-bottom: 15px; }
+        .article-section { margin-bottom: 25px; }
+        .article-section h3 { font-size: 18px; color: #0078d4; margin-bottom: 10px; font-weight: 600; }
+        .article-text { font-size: 14px; line-height: 1.6; color: #323130; text-align: justify; }
+        .article-text p { margin-bottom: 10px; }
+
+        /* 【关键】文中交互组件样式 (脂肪族/芳香族按钮) */
+        .inline-component-box {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #e1dfdd;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .component-header {
+            font-size: 13px;
+            font-weight: 600;
+            color: #605e5c;
+            text-transform: uppercase;
+        }
+        .toggle-group-inline {
+            display: flex;
+            gap: 10px;
+            width: 200px;
+        }
+        .toggle-btn-inline {
+            flex: 1;
+            padding: 8px;
+            font-size: 13px;
+            border: 1px solid #0078d4;
+            background: white;
+            color: #0078d4;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 2px;
+            transition: all 0.2s;
+        }
+        .toggle-btn-inline:hover { background: #eff6fc; }
+        .toggle-btn-inline.active {
+            background: #0078d4;
+            color: white;
+        }
+        .component-preview {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border: 1px dashed #ccc;
+            font-size: 13px;
+            color: #666;
+            text-align: center;
+        }
+
+        /* === 右栏：固定任务栏 (无滚动) === */
+        .sidebar-right {
+            width: 240px;
+            background-color: #faf9f8;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            gap: 15px;
+            flex-shrink: 0;
+            overflow: hidden; /* 不滚动 */
+        }
+        .right-box {
+            background: white;
+            border: 1px solid #e1dfdd;
+            padding: 15px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .box-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #323130;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #0078d4;
+        }
+        .task-list { list-style: decimal inside; padding: 0; margin: 0; font-size: 13px; color: #605e5c; }
+        .task-list li { margin-bottom: 8px; cursor: pointer; }
+        .task-list li:hover { color: #0078d4; text-decoration: underline; }
+        
+        .link-area {
+            background: #e1dfdd;
+            padding: 20px 10px;
+            text-align: center;
+            font-size: 13px;
+            color: #605e5c;
+            border: 1px solid #ccc;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 5px;
+            font-weight: bold;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: #f3f2f1; }
+    </style>
+</head>
+
+<body>
+<div id="app">
+    <!-- 顶部 -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo-icon">E</div>
+            <div>
+                <div class="site-title">VCTC | EKAI</div>
+                <div class="site-subtitle">Cockpit & Center Console</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="search-bar">
+                <el-input placeholder="搜索" size="small" prefix-icon="Search"></el-input>
+            </div>
+            <el-icon><User /></el-icon>
+            <span>当前用户 | 登录</span>
+        </div>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- 1. 左侧菜单 -->
+        <div class="sidebar-left">
+            <div v-for="(group, gIndex) in menuData" :key="gIndex">
+                <div class="menu-item level-1" @click="group.open = !group.open">
+                    <span>{{ group.title }}</span>
+                    <el-icon class="icon-rotate" :class="{open: group.open}"><ArrowRight /></el-icon>
+                </div>
+                <div v-if="group.open">
+                    <div v-for="(item, iIndex) in group.items" :key="iIndex">
+                        <div v-if="item.children" class="menu-item level-2" :class="{active: isParentActive(item)}" @click="toggleItem(item)">
+                            <el-icon style="margin-right:8px; font-size:12px;"><Folder /></el-icon> {{ item.title }}
+                        </div>
+                        <div v-else class="menu-item level-2" :class="{active: currentArticleId === item.id}" @click="selectArticle(item.id)">
+                            {{ item.title }}
+                        </div>
+                        <div v-if="item.children && item.open">
+                            <div v-for="(child, cIndex) in item.children" :key="cIndex" class="menu-item level-3" :class="{active: currentArticleId === child.id}" @click="selectArticle(child.id)">
+                                <el-icon style="margin-right:6px; font-size:12px; opacity:0.6;"><Document /></el-icon> {{ child.title }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 中间内容 (滚动条在这里) -->
+        <div class="content-middle">
+            <div class="article-wrapper" v-if="currentArticle">
+                <h1 class="article-title">{{ currentArticle.title }}</h1>
+                
+                <div v-for="(section, sIndex) in currentArticle.sections" :key="sIndex" class="article-section">
+                    <h3 v-if="section.heading">{{ section.heading }}</h3>
+                    <div class="article-text" v-html="section.content"></div>
+                    
+                    <!-- 【关键】如果文章配置了内部组件 (如脂肪族切换)，渲染在这里 -->
+                    <div v-if="section.component" class="inline-component-box">
+                        <div class="component-header">{{ section.component.title }}</div>
+                        <div class="toggle-group-inline">
+                            <div 
+                                v-for="btn in section.component.buttons" 
+                                :key="btn"
+                                class="toggle-btn-inline"
+                                :class="{active: localComponentState === btn}"
+                                @click="localComponentState = btn"
+                            >
+                                {{ btn }}
+                            </div>
+                        </div>
+                        <div class="component-preview">
+                            当前查看：<b>{{ localComponentState }}</b> 的详细参数/图示
+                        </div>
+                    </div>
+                </div>
+
+                <div class="article-text" style="margin-top:30px; color:#999; font-size:12px;">
+                    <p>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</p>
+                    <p>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</p>
+                    <br><br><br><br><br>
+                    <p>(向下滚动测试：左右两侧固定，仅此处滚动)</p>
+                </div>
+            </div>
+            <div v-else class="article-wrapper" style="text-align:center; color:#666; margin-top:50px;">
+                <h2>请选择左侧文档查看详情</h2>
+            </div>
+        </div>
+
+        <!-- 3. 右侧固定栏 (只有任务列表 + 链接区) -->
+        <div class="sidebar-right">
+            <!-- 模块1：近期主要任务 -->
+            <div class="right-box">
+                <div class="box-title">近期主要任务</div>
+                <ul class="task-list">
+                    <li>1. MM1 KF+BMG</li>
+                    <li>2. CSP31 Platform PF</li>
+                    <li>3. Export Regulation</li>
+                    <li>4. xxxxxx</li>
+                </ul>
+            </div>
+
+            <!-- 模块2：内外部超链接区域 (底部) -->
+            <div class="link-area">
+                <span>其他：</span>
+                <span>内外部超链接区域</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, computed, watch } = Vue;
+
+    const app = createApp({
+        setup() {
+            const currentArticleId = ref('spray-process');
+            const localComponentState = ref('脂肪族 PU'); // 控制文中按钮状态
+
+            // --- 菜单配置 ---
+            const menuData = ref([
+                {
+                    title: "项目管理", open: true,
+                    items: [
+                        { title: "MER31", id: "mer31-f", open: false, children: [{title:"项目概览", id:"mer31-over"}, {title:"进度报告", id:"mer31-rep"}] },
+                        { title: "MM", id: "mm-f", open: false, children: [{title:"设计规范", id:"mm-spec"}] },
+                        { title: "CMP21", id: "cmp21-f", open: false, children: [{title:"成本分析", id:"cmp21-cost"}] },
+                        { title: "CSP31", id: "csp31" },
+                        { title: "文档模板", id: "templates" },
+                        { title: "创新", id: "innovation" }
+                    ]
+                },
+                {
+                    title: "知识管理", open: true,
+                    items: [
+                        { title: "产品开发", id: "dev-prod" },
+                        { title: "内饰法规", id: "interior-law" },
+                        { title: "人机工程", id: "ergo" },
+                        { title: "成型工艺", id: "process-f", open: true, children: [
+                            {title:"搪塑", id:"tangsu"}, 
+                            {title:"喷塑", id:"spray-process"}, 
+                            {title:"注塑", id:"zhusu"}, 
+                            {title:"吹塑", id:"chuisu"},
+                            {title:"IMS", id:"ims"}
+                        ]},
+                        { title: "试验及标准", id: "test-std" }
+                    ]
+                },
+                { title: "团队建设", open: false, items: [{title:"XXXXXXX", id:"team"}] }
+            ]);
+
+            // --- 文章内容配置 ---
+            const articlesDB = {
+                'spray-process': {
+                    id: 'spray-process',
+                    title: '喷塑表皮 (此为正文区域)',
+                    sections: [
+                        { 
+                            heading: '定义解释', 
+                            content: '喷塑表皮，顾名思义是通过喷涂方式得到的表皮。在当前的工艺水平下，特别是作为仪表板表皮，只适用于在模壳模上喷涂 PU（聚氨酯）材料，冷却定型后取下即可得到 PU 表皮。在喷塑过程中没有用到静电功能。' 
+                        },
+                        { 
+                            heading: 'PU 表皮特性', 
+                            content: 'PU 表皮具有如下优点：触感优良，颜色稳定，纹理清晰无损失，耐光照，对环境友好。由于 PU 表皮的优良特性及成本较高，常被用于高端车型。大众集团仪表板表皮厚度一般定义为 1.2mm，分为两层，表层为脂肪族 PU，里层为芳香族 PU，二者厚度比例为 0.55 : 0.65。<br><br>脂肪族 PU 具有优良的耐光老化特性，适合喷涂在仪表板表层来抵抗阳光暴晒。芳香族 PU 没有那么好的表面特性，会通过氮气进行物理微发泡，主要目的是减重降本。',
+                            // 【关键】在这里定义文中的交互组件
+                            component: {
+                                title: '材料类型选择 (点击切换)',
+                                buttons: ['脂肪族 PU', '芳香族 PU']
+                            }
+                        },
+                        { 
+                            heading: 'PU 喷涂过程', 
+                            content: '<b>第 1 步：AB 料输送</b><br>PU 材料有单组份双组份两种，喷塑表皮采用双组份 PU...<br><br><b>第 2 步：喷脱模剂</b><br>喷涂操作是通过机器人自动完成的，有三把喷枪，一把喷脱模剂，一把喷表层 PU...' 
+                        }
+                    ]
+                },
+                'tangsu': { 
+                    id: 'tangsu', 
+                    title: '搪塑工艺', 
+                    sections: [{heading:'概述', content:'搪塑工艺是将粉末状 PVC...'}] 
+                }
+            };
+
+            const currentArticle = computed(() => articlesDB[currentArticleId.value] || null);
+
+            // 当切换文章时，重置组件状态
+            watch(currentArticleId, () => {
+                const art = articlesDB[currentArticleId.value];
+                if (art && art.sections) {
+                    const compSection = art.sections.find(s => s.component);
+                    if (compSection && compSection.component.buttons) {
+                        localComponentState.value = compSection.component.buttons[0];
+                    }
+                }
+            });
+
+            const selectArticle = (id) => {
+                currentArticleId.value = id;
+            };
+
+            const toggleItem = (item) => {
+                if (item.children) item.open = !item.open;
+                else selectArticle(item.id);
+            };
+
+            const isParentActive = (item) => item.children && item.children.some(c => c.id === currentArticleId.value);
+
+            return { 
+                menuData, 
+                currentArticleId, 
+                currentArticle, 
+                selectArticle, 
+                toggleItem, 
+                isParentActive, 
+                localComponentState 
+            };
+        }
+    });
+
+    for (const [key, component] of Object.entries(ElementPlusIconsVue)) app.component(key, component);
+    app.use(ElementPlus);
+    app.mount('#app');
+</script>
+</body>
+</html>
